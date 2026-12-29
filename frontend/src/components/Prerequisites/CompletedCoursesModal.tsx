@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, CheckCircle, Search } from 'lucide-react';
 import { useCourseStore } from '../../stores/courseStore';
 import { PrerequisiteParser } from '../../utils/prerequisiteParser';
+import { api } from '../../services/api';
 
 interface CompletedCoursesModalProps {
   isOpen: boolean;
@@ -45,36 +46,30 @@ export const CompletedCoursesModal: React.FC<CompletedCoursesModalProps> = ({ is
 
   const fetchAllCourses = async () => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
-      const response = await fetch(`${API_URL}/courses/all`);
+      const rawCourses = await api.getAllCourses();
       
-      if (response.ok) {
-        const rawCourses = await response.json();
+      // Deduplicate by course_id (since API returns all sections)
+      const uniqueCourses = new Map<string, any>();
+      
+      rawCourses.forEach((course: any) => {
+        const info = course.info || {};
+        const dept = info.dept || '';
+        const number = info.number || '';
+        const title = info.title || '';
+        const courseId = dept && number ? `${dept}-${number}` : '';
         
-        // Deduplicate by course_id (since API returns all sections)
-        const uniqueCourses = new Map<string, any>();
-        
-        rawCourses.forEach((course: any) => {
-          const info = course.info || {};
-          const dept = info.dept || '';
-          const number = info.number || '';
-          const title = info.title || '';
-          const courseId = dept && number ? `${dept}-${number}` : '';
-          
-          if (courseId && !uniqueCourses.has(courseId)) {
-            uniqueCourses.set(courseId, {
-              course_id: courseId,
-              title: title,
-              dept: dept,
-              number: number
-            });
-          }
-        });
-        
-        const courseList = Array.from(uniqueCourses.values());
-        console.log('Fetched unique courses:', courseList.length);
-        setAllCourses(courseList);
-      }
+        if (courseId && !uniqueCourses.has(courseId)) {
+          uniqueCourses.set(courseId, {
+            course_id: courseId,
+            title: title,
+            dept: dept,
+            number: number
+          });
+        }
+      });
+      
+      const courseList = Array.from(uniqueCourses.values());
+      setAllCourses(courseList);
     } catch (error) {
       console.error('Failed to fetch courses:', error);
     }
@@ -84,30 +79,19 @@ export const CompletedCoursesModal: React.FC<CompletedCoursesModalProps> = ({ is
     setLoadingEligible(true);
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
-      const response = await fetch(`${API_URL}/validate/suggest-next`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ transcript: completedCourses, limit: 5000 })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        
-        // Map the response to the format we need
-        const coursesWithPrereqs = data.map((course: any) => ({
-          courseKey: course.course_id,
-          title: course.title || '',
-          prerequisites: course.prerequisites || '',
-          prerequisites_logic: course.prerequisites_logic,
-          is_eligible: course.is_eligible,
-          missing_prerequisites: course.missing_prerequisites || []
-        }));
-        
-        setEligibleCourses(coursesWithPrereqs);
-      }
+      const data = await api.suggestNextCourses(completedCourses, 5000);
+      
+      // Map the response to the format we need
+      const coursesWithPrereqs = data.map((course) => ({
+        courseKey: course.course_id,
+        title: course.title || '',
+        prerequisites: course.prerequisites || '',
+        prerequisites_logic: course.prerequisites_logic,
+        is_eligible: course.is_eligible,
+        missing_prerequisites: course.missing_prerequisites || []
+      }));
+      
+      setEligibleCourses(coursesWithPrereqs);
     } catch (error) {
       console.error('Failed to load eligible courses:', error);
     } finally {

@@ -13,6 +13,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course }) => {
   const [isExpanded, setIsExpanded] = useState(true);
   const [profRating, setProfRating] = useState<any>(null);
   const [ratingLoading, setRatingLoading] = useState(false);
+  const [ratingFetched, setRatingFetched] = useState(false);
   
   const courseGroups = useCourseStore((state) => state.courseGroups);
   const unscheduleSection = useCourseStore((state) => state.unscheduleSection);
@@ -43,9 +44,10 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course }) => {
     g.sections.some(s => s.id === course.id)
   );
 
-  // Fetch professor rating when card is expanded
+  // Fetch professor rating once when card is expanded
   useEffect(() => {
-    if (isExpanded && !profRating && !ratingLoading && course.instructor !== 'TBA') {
+    if (isExpanded && !ratingFetched && course.instructor !== 'TBA') {
+      setRatingFetched(true);
       setRatingLoading(true);
       api.getProfessorRating(course.instructor)
         .then(result => {
@@ -56,7 +58,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course }) => {
         .catch(err => console.error('Failed to fetch professor rating:', err))
         .finally(() => setRatingLoading(false));
     }
-  }, [isExpanded, course.instructor, profRating, ratingLoading]);
+  }, [isExpanded, course.instructor, ratingFetched]);
 
   const handleRemove = (e: React.MouseEvent) => {
     e.stopPropagation();

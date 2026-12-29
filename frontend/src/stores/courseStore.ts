@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CourseSection, CourseGroup } from '../types';
 import { PrerequisiteParser } from '../utils/prerequisiteParser';
+import { api } from '../services/api';
 
 // Helper to check for time conflicts
 const hasTimeConflict = (section1: CourseSection, section2: CourseSection): boolean => {
@@ -225,28 +226,15 @@ export const useCourseStore = create<CourseStore>()(
       }
     }
     
-    // Fallback to backend API
+    // Fallback to static prerequisite catalog
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/validate/prereqs`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          target_course: courseKey,
-          transcript: completedCourses
-        })
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        return {
-          valid: data.is_valid,
-          missing: data.missing_courses || []
-        };
-      }
+      const data = await api.validatePrerequisites(courseKey, completedCourses);
+      return {
+        valid: data.is_valid,
+        missing: data.missing_courses || []
+      };
     } catch (error) {
-      console.error('Backend prerequisite check failed:', error);
+      console.error('Prerequisite validation failed:', error);
     }
     
     // On error, allow the course (fail open)
