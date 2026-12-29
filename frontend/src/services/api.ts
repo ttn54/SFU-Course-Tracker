@@ -27,7 +27,7 @@ export interface APICourse {
 
 export const api = {
   // Get all courses from the backend
-  async getAllCourses(term: string = 'fall', year: string = '2025'): Promise<APICourse[]> {
+  async getAllCourses(term: string = 'spring', year: string = '2027'): Promise<APICourse[]> {
     const response = await fetch(`${API_BASE_URL}/courses/all?term=${term}&year=${year}`);
     if (!response.ok) throw new Error('Failed to fetch all courses');
     return response.json();
@@ -75,7 +75,7 @@ export const api = {
   },
 
   // Get live enrollment data for a single course
-  async getLiveEnrollment(dept: string, number: string, section: string, term: string = '2025/fall'): Promise<{
+  async getLiveEnrollment(dept: string, number: string, section: string, term: string = '2027/spring'): Promise<{
     dept: string;
     number: string;
     section: string;
@@ -91,7 +91,7 @@ export const api = {
   },
 
   // Get live enrollment data for multiple courses at once
-  async getBatchEnrollment(courses: Array<{ dept: string; number: string; section: string }>, term: string = '2025/fall'): Promise<Array<{
+  async getBatchEnrollment(courses: Array<{ dept: string; number: string; section: string }>, term: string = '2027/spring'): Promise<Array<{
     dept: string;
     number: string;
     section: string;

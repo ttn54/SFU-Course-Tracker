@@ -11,7 +11,7 @@ interface EnrollmentData {
   };
 }
 
-export function useEnrollmentData(courses: CourseSection[], term: string = '2025/fall') {
+export function useEnrollmentData(courses: CourseSection[], term: string = '2027/spring') {
   const [enrollmentData, setEnrollmentData] = useState<EnrollmentData>({});
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function useEnrollmentData(courses: CourseSection[], term: string = '2025
 }
 
 // Hook for single course enrollment
-export function useSingleEnrollment(dept: string, number: string, section: string, term: string = '2025/fall') {
+export function useSingleEnrollment(dept: string, number: string, section: string, term: string = '2027/spring') {
   const [data, setData] = useState({
     enrolled: 'Loading...',
     waitlist: '',

@@ -31,19 +31,19 @@ const timeToMinutes = (time: string): number => {
 };
 
 // ── Term helpers ────────────────────────────────────────────────
-/** Convert "Spring 2026" → "2026/spring" (API format) */
+/** Convert "Spring 2027" → "2027/spring" (API format) */
 export function termToApiFormat(term: string): string {
   const [season, year] = term.split(' ');
   return `${year}/${season.toLowerCase()}`;
 }
 
-/** Convert "Spring 2026" → { term: "spring", year: "2026" } */
+/** Convert "Spring 2027" → { term: "spring", year: "2027" } */
 export function termToParts(term: string): { term: string; year: string } {
   const [season, year] = term.split(' ');
   return { term: season.toLowerCase(), year };
 }
 
-/** Convert "Spring 2026" → "2026sp" (CourSys format) */
+/** Convert "Spring 2027" → "2027sp" (CourSys format) */
 export function termToCourSysCode(term: string): string {
   const seasonMap: Record<string, string> = {
     spring: 'sp',
@@ -68,7 +68,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 // ── Available terms ────────────────────────────────────────────
-export const AVAILABLE_TERMS = ['Spring 2026', 'Summer 2026', 'Fall 2026'];
+export const AVAILABLE_TERMS = ['Spring 2027', 'Summer 2027'];
 
 interface CourseStore {
   courseGroups: CourseGroup[];
@@ -265,6 +265,13 @@ export const useCourseStore = create<CourseStore>()(
         selectedTerm: state.selectedTerm,
         settings: state.settings,
       }),
+      merge: (persistedState, currentState) => {
+        const merged = { ...currentState, ...(persistedState as Partial<CourseStore>) };
+        if (!AVAILABLE_TERMS.includes(merged.selectedTerm)) {
+          merged.selectedTerm = AVAILABLE_TERMS[0];
+        }
+        return merged;
+      },
     }
   )
 );
