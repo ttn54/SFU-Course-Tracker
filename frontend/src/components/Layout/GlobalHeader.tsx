@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { Info, HelpCircle, CheckCircle, Settings, LogOut, X } from 'lucide-react';
-import { useAuthStore } from '../../stores/authStore';
+import { Info, HelpCircle, CheckCircle, Settings, X } from 'lucide-react';
 import { useCourseStore } from '../../stores/courseStore';
 import { CompletedCoursesModal } from '../Prerequisites/CompletedCoursesModal';
 
 export const GlobalHeader: React.FC = () => {
-  const { email, logout } = useAuthStore();
   const completedCourses = useCourseStore((state) => state.completedCourses);
   const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
@@ -22,8 +20,6 @@ export const GlobalHeader: React.FC = () => {
         </div>
         
         <div className="flex items-center space-x-1 sm:space-x-4">
-          <span className="text-xs sm:text-sm font-medium hidden md:inline">{email}</span>
-          
           {/* Prerequisites Button - Made more prominent */}
           <button 
             onClick={() => setShowCompletedModal(true)}
@@ -59,13 +55,6 @@ export const GlobalHeader: React.FC = () => {
             title="Settings"
           >
             <Settings size={18} className="sm:w-5 sm:h-5" />
-          </button>
-          <button 
-            onClick={logout}
-            className="p-1.5 sm:p-2 hover:bg-purple-700 rounded-lg transition-colors"
-            title="Logout"
-          >
-            <LogOut size={18} className="sm:w-5 sm:h-5" />
           </button>
         </div>
       </header>
@@ -160,9 +149,6 @@ export const GlobalHeader: React.FC = () => {
               </button>
             </div>
             <div className="space-y-4 text-gray-300">
-              <div className="p-4 bg-dark-bg rounded-lg border border-gray-700">
-                <p className="text-sm"><strong className="text-white">Account:</strong> {email}</p>
-              </div>
               <div className="space-y-2">
                 <label className="flex items-center justify-between p-3 bg-dark-bg rounded-lg border border-gray-700 hover:border-gray-600 cursor-pointer">
                   <span className="text-sm">Show 24-hour time</span>
