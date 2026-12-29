@@ -35,14 +35,10 @@ class Settings(BaseSettings):
     # CORS (comma-separated string in .env)
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173,https://sfu-course-tracker.vercel.app,https://sfu-course-tracker-git-main-zen-nguyens-projects.vercel.app,https://sfu-course-tracker-3wtnfwqi3-zen-nguyens-projects.vercel.app,https://sfucourseplanner.me,https://www.sfucourseplanner.me,https://api.sfucourseplanner.me"
     
-    # JWT Authentication
-    SECRET_KEY: str = "your-secret-key-change-this-in-production"
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
-    
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "ignore"
 
 
 settings = Settings()
