@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CourseSection, CourseGroup } from '../types';
 import { PrerequisiteParser } from '../utils/prerequisiteParser';
-import { generateCourseColor } from '../utils/colorGenerator';
 
 // Helper to check for time conflicts
 const hasTimeConflict = (section1: CourseSection, section2: CourseSection): boolean => {
@@ -29,27 +28,6 @@ const hasTimeConflict = (section1: CourseSection, section2: CourseSection): bool
 const timeToMinutes = (time: string): number => {
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
-};
-
-// Helper to save schedule to backend
-const saveScheduleToBackend = async (userId: string | null, courseGroups: CourseGroup[]) => {
-  if (!userId) return;
-  
-  const token = localStorage.getItem('token');
-  if (!token) return;
-  
-  try {
-    await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/user/schedule`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({ courseGroups })
-    });
-  } catch (error) {
-    console.error('Failed to save schedule:', error);
-  }
 };
 
 // ── Term helpers ────────────────────────────────────────────────
@@ -93,16 +71,13 @@ const DEFAULT_SETTINGS: AppSettings = {
 export const AVAILABLE_TERMS = ['Spring 2026', 'Summer 2026', 'Fall 2026'];
 
 interface CourseStore {
-  userId: string | null;
   courseGroups: CourseGroup[];
   completedCourses: string[];
   selectedTerm: string;
   settings: AppSettings;
-  setUserId: (userId: string | null) => void;
   setCompletedCourses: (courses: string[]) => void;
   setSelectedTerm: (term: string) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
-  loadScheduleFromBackend: () => Promise<void>;
   addCourseGroup: (group: CourseGroup) => Promise<{success: boolean; error?: string}>;
   removeCourseGroup: (courseKey: string) => void;
   scheduleSection: (courseKey: string, sectionId: string, combinedSection?: CourseSection) => {success: boolean; error?: string};
@@ -118,25 +93,10 @@ interface CourseStore {
 export const useCourseStore = create<CourseStore>()(
   persist(
     (set, get) => ({
-  userId: null,
   courseGroups: [],
   completedCourses: [],
   selectedTerm: AVAILABLE_TERMS[0],
   settings: { ...DEFAULT_SETTINGS },
-  
-  setUserId: (userId: string | null) => {
-    const currentUserId = get().userId;
-    if (currentUserId !== userId) {
-      // Clear courses when switching users
-      set({ userId, courseGroups: [], completedCourses: [] });
-      // Load schedule from backend for new user
-      if (userId) {
-        get().loadScheduleFromBackend();
-      }
-    } else {
-      set({ userId });
-    }
-  },
   
   setCompletedCourses: (courses: string[]) => {
     set({ completedCourses: courses });
@@ -152,40 +112,6 @@ export const useCourseStore = create<CourseStore>()(
     }));
   },
   
-  loadScheduleFromBackend: async () => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-    
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/user/schedule`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.scheduledCourses?.courseGroups) {
-          // Ensure all sections have colors assigned
-          const courseGroupsWithColors = data.scheduledCourses.courseGroups.map((group: CourseGroup) => ({
-            ...group,
-            sections: group.sections.map(section => ({
-              ...section,
-              color: section.color || generateCourseColor(group.courseKey)
-            })),
-            combinedSection: group.combinedSection ? {
-              ...group.combinedSection,
-              color: group.combinedSection.color || generateCourseColor(group.courseKey)
-            } : undefined
-          }));
-          set({ courseGroups: courseGroupsWithColors });
-        }
-      }
-    } catch (error) {
-      console.error('Failed to load schedule:', error);
-    }
-  },
-  
   addCourseGroup: async (group: CourseGroup): Promise<{success: boolean; error?: string}> => {
     // Check if course already exists
     const exists = get().courseGroups.some(g => g.courseKey === group.courseKey);
@@ -193,21 +119,17 @@ export const useCourseStore = create<CourseStore>()(
       return { success: false, error: 'Course already added' };
     }
     
-    set((state) => {
-      const newGroups = [...state.courseGroups, group];
-      saveScheduleToBackend(state.userId, newGroups);
-      return { courseGroups: newGroups };
-    });
+    set((state) => ({
+      courseGroups: [...state.courseGroups, group],
+    }));
     
     return { success: true };
   },
   
   removeCourseGroup: (courseKey: string) => {
-    set((state) => {
-      const newGroups = state.courseGroups.filter((g) => g.courseKey !== courseKey);
-      saveScheduleToBackend(state.userId, newGroups);
-      return { courseGroups: newGroups };
-    });
+    set((state) => ({
+      courseGroups: state.courseGroups.filter((g) => g.courseKey !== courseKey),
+    }));
   },
   
   scheduleSection: (courseKey: string, sectionId: string, combinedSection?: CourseSection): {success: boolean; error?: string} => {
@@ -229,8 +151,8 @@ export const useCourseStore = create<CourseStore>()(
       }
     }
     
-    set((state) => {
-      const newGroups = state.courseGroups.map((g) =>
+    set((state) => ({
+      courseGroups: state.courseGroups.map((g) =>
         g.courseKey === courseKey
           ? { 
               ...g, 
@@ -239,29 +161,23 @@ export const useCourseStore = create<CourseStore>()(
               combinedSection: combinedSection
             }
           : g
-      );
-      saveScheduleToBackend(state.userId, newGroups);
-      return { courseGroups: newGroups };
-    });
+      ),
+    }));
     
     return { success: true };
   },
   
   unscheduleSection: (courseKey: string) => {
-    set((state) => {
-      const newGroups = state.courseGroups.map((g) =>
+    set((state) => ({
+      courseGroups: state.courseGroups.map((g) =>
         g.courseKey === courseKey
           ? { ...g, isScheduled: false, scheduledSectionId: undefined }
           : g
-      );
-      saveScheduleToBackend(state.userId, newGroups);
-      return { courseGroups: newGroups };
-    });
+      ),
+    }));
   },
   
   clearAll: () => {
-    const state = get();
-    saveScheduleToBackend(state.userId, []);
     set({ courseGroups: [] });
   },
   
@@ -294,12 +210,6 @@ export const useCourseStore = create<CourseStore>()(
   
   checkPrerequisites: async (courseKey: string, prereqString?: string): Promise<{valid: boolean; missing: string[]}> => {
     const { completedCourses } = get();
-    const token = localStorage.getItem('token');
-    
-    // If no prerequisites provided and no token, allow the course
-    if (!prereqString && !token) {
-      return { valid: true, missing: [] };
-    }
     
     // Try client-side parsing first if prereqString is provided
     if (prereqString) {
@@ -316,30 +226,27 @@ export const useCourseStore = create<CourseStore>()(
     }
     
     // Fallback to backend API
-    if (token) {
-      try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/validate/prereqs`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            target_course: courseKey,
-            transcript: completedCourses
-          })
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          return {
-            valid: data.is_valid,
-            missing: data.missing_courses || []
-          };
-        }
-      } catch (error) {
-        console.error('Backend prerequisite check failed:', error);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/validate/prereqs`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          target_course: courseKey,
+          transcript: completedCourses
+        })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        return {
+          valid: data.is_valid,
+          missing: data.missing_courses || []
+        };
       }
+    } catch (error) {
+      console.error('Backend prerequisite check failed:', error);
     }
     
     // On error, allow the course (fail open)
@@ -353,7 +260,6 @@ export const useCourseStore = create<CourseStore>()(
     {
       name: 'course-storage',
       partialize: (state) => ({
-        userId: state.userId,
         courseGroups: state.courseGroups,
         completedCourses: state.completedCourses,
         selectedTerm: state.selectedTerm,

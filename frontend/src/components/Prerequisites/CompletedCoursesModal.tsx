@@ -82,11 +82,6 @@ export const CompletedCoursesModal: React.FC<CompletedCoursesModalProps> = ({ is
 
   const loadEligibleCourses = async () => {
     setLoadingEligible(true);
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setLoadingEligible(false);
-      return;
-    }
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
@@ -94,7 +89,6 @@ export const CompletedCoursesModal: React.FC<CompletedCoursesModalProps> = ({ is
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ transcript: completedCourses, limit: 5000 })
       });
@@ -164,57 +158,11 @@ export const CompletedCoursesModal: React.FC<CompletedCoursesModalProps> = ({ is
     setCourses(courses.filter(c => c !== course));
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     setSaveMessage(null);
-    
-    // Try to save to backend first
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
-        const response = await fetch(`${API_URL}/user/courses`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({ completed_courses: courses })
-        });
-        
-        if (response.ok) {
-          // Backend save succeeded, now save locally
-          setCompletedCourses(courses);
-          setSaveMessage('✓ Saved successfully!');
-          setTimeout(() => setSaveMessage(null), 3000);
-        } else if (response.status === 401) {
-          // Token expired - prompt user to log in again
-          setCompletedCourses(courses);
-          setSaveMessage('⚠ Session expired - please log out and log back in');
-          setTimeout(() => setSaveMessage(null), 7000);
-        } else {
-          // Backend save failed - save locally anyway but warn user
-          setCompletedCourses(courses);
-          const errorText = await response.text();
-          console.error('Backend save failed:', response.status, errorText);
-          setSaveMessage('⚠ Saved to this device only (sync failed)');
-          setTimeout(() => setSaveMessage(null), 5000);
-        }
-      } catch (error) {
-        // Network error - save locally anyway but warn user
-        setCompletedCourses(courses);
-        console.error('Backend save failed:', error);
-        setSaveMessage('⚠ Saved to this device only (offline)');
-        setTimeout(() => setSaveMessage(null), 5000);
-      }
-    } else {
-      // No token - save locally only
-      setCompletedCourses(courses);
-      setSaveMessage('⚠ Saved to this device only (not logged in)');
-      setTimeout(() => setSaveMessage(null), 5000);
-    }
-    
-    // Don't close modal - stay on the page
-    // onClose();
+    setCompletedCourses(courses);
+    setSaveMessage('✓ Saved locally!');
+    setTimeout(() => setSaveMessage(null), 3000);
   };
 
   const getCourseStatus = (course: EligibleCourse): 'ready' | 'missing' | 'no-prereq' => {
