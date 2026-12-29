@@ -34,14 +34,14 @@ class SFUCrawler:
     async def fetch_course_outlines(
         self, 
         dept: str, 
-        term: str = "2026/spring"
+        term: str = "2027/spring"
     ) -> list[dict[str, Any]]:
         """
         Fetch all course outlines for a department in a given term.
         
         Args:
             dept: Department code (e.g., "CMPT")
-            term: Term in format "YYYY/season" (e.g., "2026/spring")
+            term: Term in format "YYYY/season" (e.g., "2027/spring")
             
         Returns:
             List of course data dictionaries
@@ -230,8 +230,8 @@ class SFUCrawler:
         Format term string.
         
         Examples:
-            "2026/spring" -> "Spring 2026"
-            "2025/fall" -> "Fall 2025"
+            "2027/spring" -> "Spring 2027"
+            "2026/fall" -> "Fall 2026"
         """
         try:
             parts = term.split("/")
@@ -245,7 +245,7 @@ class SFUCrawler:
     async def crawl_all_courses(
         self,
         departments: Optional[list[str]] = None,
-        term: str = "2026/spring"
+        term: str = "2027/spring"
     ) -> list[dict[str, Any]]:
         """
         Crawl all courses for multiple departments.

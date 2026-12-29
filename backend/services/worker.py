@@ -120,13 +120,13 @@ class SeatWatcherWorker:
                 return False
             
             # Fetch current seat count from SFU
-            # Parse term format (e.g., "Spring 2026" -> "2026/spring")
+            # Parse term format (e.g., "Spring 2027" -> "2027/spring")
             term_parts = section.term.split()
             if len(term_parts) == 2:
                 season, year = term_parts
                 term_param = f"{year}/{season.lower()}"
             else:
-                term_param = "2026/spring"  # Default
+                term_param = "2027/spring"  # Default
             
             seat_data = await self.crawler.fetch_seat_count(
                 dept=course.dept,

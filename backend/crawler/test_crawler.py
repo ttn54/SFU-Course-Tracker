@@ -9,7 +9,7 @@ import argparse
 
 def main():
     parser = argparse.ArgumentParser(description='Crawl SFU course data')
-    parser.add_argument('--year', type=str, default=None, help='Year (e.g., 2026)')
+    parser.add_argument('--year', type=str, default=None, help='Year (e.g., 2027)')
     parser.add_argument('--term', type=str, default=None, help='Term (spring, summer, fall)')
     args = parser.parse_args()
     
@@ -27,7 +27,7 @@ def main():
         print("🔍 Discovering available terms...\n")
         
         available_data = []
-        for year in ["2026", "2025", "2024", "2023"]:
+        for year in ["2027", "2026", "2025", "2024"]:
             terms = client.get_terms(year)
             if terms:
                 print(f"✅ {year}: {', '.join(terms)}")

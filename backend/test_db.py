@@ -75,7 +75,7 @@ try:
     with Session(engine) as session:
         test_section = Section(
             course_id="TEST-101",
-            term="Spring 2026",
+            term="Spring 2027",
             section_code="D100",
             instructor="Test Professor",
             schedule_json=[

@@ -18,12 +18,12 @@ router = APIRouter(prefix="/courses", tags=["courses"])
 @router.get("/all")
 async def get_all_courses(
     term: Optional[str] = Query("spring", description="Term (spring, summer, fall)"),
-    year: Optional[str] = Query("2026", description="Year (e.g., 2025, 2026)")
+    year: Optional[str] = Query("2027", description="Year (e.g., 2027)")
 ) -> list[dict[str, Any]]:
     """
     Get all available courses from the JSON file.
     
-    Example: GET /api/v1/courses/all?term=spring&year=2026
+    Example: GET /api/v1/courses/all?term=spring&year=2027
     
     Returns:
         List of all courses with their sections and enrollment data
@@ -31,9 +31,9 @@ async def get_all_courses(
     filename = f"{term}_{year}_all_courses.json"
     json_path = Path(__file__).parent.parent / "data" / filename
     
-    # Fallback to spring 2026 if requested file doesn't exist
+    # Fallback to spring 2027 if requested file doesn't exist
     if not json_path.exists():
-        json_path = Path(__file__).parent.parent / "data" / "spring_2026_all_courses.json"
+        json_path = Path(__file__).parent.parent / "data" / "spring_2027_all_courses.json"
         if not json_path.exists():
             raise HTTPException(
                 status_code=404,
@@ -98,13 +98,13 @@ async def get_course(
 async def get_course_sections(
     dept: str,
     number: str,
-    term: Optional[str] = Query(None, description="Filter by term (e.g., 'Spring 2026')"),
+    term: Optional[str] = Query(None, description="Filter by term (e.g., 'Spring 2027')"),
     session: Session = Depends(get_session)
 ) -> list[dict[str, Any]]:
     """
     Get all sections for a specific course.
     
-    Example: GET /api/v1/courses/CMPT/276/sections?term=Spring 2026
+    Example: GET /api/v1/courses/CMPT/276/sections?term=Spring 2027
     """
     course_id = f"{dept.upper()}-{number}"
     
@@ -206,12 +206,12 @@ async def get_live_enrollment(
     dept: str,
     number: str,
     section: str,
-    term: Optional[str] = Query("2026/spring", description="Term in format YYYY/season (e.g. 2026/spring, 2026/summer, 2026/fall)")
+    term: Optional[str] = Query("2027/spring", description="Term in format YYYY/season (e.g. 2027/spring, 2027/summer)")
 ) -> dict[str, Any]:
     """
     Fetch live enrollment data from CourSys in real-time.
     
-    Example: GET /api/v1/courses/enrollment/CMPT/354/D100?term=2026/spring
+    Example: GET /api/v1/courses/enrollment/CMPT/354/D100?term=2027/spring
     
     Returns:
         {
@@ -245,12 +245,12 @@ async def get_live_enrollment(
 @router.post("/enrollment/batch")
 async def get_batch_enrollment(
     courses: list[dict[str, str]] = Body(..., description="List of course sections"),
-    term: Optional[str] = Query("2026/spring", description="Term in format YYYY/season (e.g. 2026/spring, 2026/summer, 2026/fall)")
+    term: Optional[str] = Query("2027/spring", description="Term in format YYYY/season (e.g. 2027/spring, 2027/summer)")
 ) -> list[dict[str, Any]]:
     """
     Fetch live enrollment data for multiple courses at once.
     
-    Example: POST /api/v1/courses/enrollment/batch?term=2026/spring
+    Example: POST /api/v1/courses/enrollment/batch?term=2027/spring
     Body: [
         {"dept": "CMPT", "number": "354", "section": "D100"},
         {"dept": "CMPT", "number": "120", "section": "D100"}

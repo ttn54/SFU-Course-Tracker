@@ -43,7 +43,7 @@ def extract_prerequisite(descrlong: str) -> str:
     return ""
 
 @router.get("/{dept}/{number}", response_model=PrerequisiteResponse)
-async def get_prerequisite(dept: str, number: str, term: str = "2025fa"):
+async def get_prerequisite(dept: str, number: str, term: str = "2027sp"):
     """
     Fetch prerequisite for a specific course from CourSys
     """

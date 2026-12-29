@@ -38,7 +38,7 @@ class Section(SQLModel, table=True):
     
     id: Optional[int] = Field(default=None, primary_key=True)
     course_id: str = Field(foreign_key="courses.id", index=True)
-    term: str = Field(index=True, description="Term (e.g., 'Spring 2026')")
+    term: str = Field(index=True, description="Term (e.g., 'Spring 2027')")
     section_code: str = Field(description="Section code (e.g., 'D100')")
     instructor: Optional[str] = Field(default=None, description="Instructor name")
     schedule_json: Optional[list[dict[str, Any]]] = Field(
